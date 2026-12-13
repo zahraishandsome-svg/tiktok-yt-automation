@@ -36,6 +36,7 @@ pages:
     # Source confirmed 2026-12-13: the page's 140 earlier posts are @anitathomasph photo tips (Spanish).
     # Their TikTok clips (matched by caption, else by length) are in avoid_file and never reposted.
     avoid_file: data/fb_anita_avoid.txt
+    pick: latest                       # owner 2026-12-13: newest clips only, never "popular" days
     min_seconds: 5
     skip_caption_regex: '#airbnbpartner|partner\b|#publi|#ad\b|#pr\b|#sponsored|#gifted|#stitch|#duet|en vivo|grupo de difusi'
 

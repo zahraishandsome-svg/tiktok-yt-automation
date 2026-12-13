@@ -130,7 +130,7 @@ def main():
     token = os.environ.get(cfg["token_env"], "")
     if not token and not a.dry_run:
         log.error("[%s] secret %s is missing", a.page, cfg["token_env"]); return 1
-    kind = a.kind or ("latest" if date.today().toordinal() % 2 == 0 else "popular")
+    kind = a.kind or cfg.get("pick") or ("latest" if date.today().toordinal() % 2 == 0 else "popular")
     con = db(a.page)
     today = datetime.utcnow().date().isoformat()
     row = con.execute("SELECT fb_video_id FROM posted WHERE substr(posted_at,1,10)=? AND kind NOT LIKE '%-extra'", (today,)).fetchone()
