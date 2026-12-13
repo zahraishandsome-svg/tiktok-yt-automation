@@ -133,7 +133,11 @@ def main():
     kind = a.kind or cfg.get("pick") or ("latest" if date.today().toordinal() % 2 == 0 else "popular")
     con = db(a.page)
     today = datetime.utcnow().date().isoformat()
-    row = con.execute("SELECT fb_video_id FROM posted WHERE substr(posted_at,1,10)=? AND kind NOT LIKE '%-extra'", (today,)).fetchone()
+    if int(cfg.get("per_day", 1)) > 1 and a.kind:
+        # several posts a day (one per kind, e.g. Bubba Moments: 1 latest + 1 popular): check this kind only
+        row = con.execute("SELECT fb_video_id FROM posted WHERE substr(posted_at,1,10)=? AND kind=?", (today, kind)).fetchone()
+    else:
+        row = con.execute("SELECT fb_video_id FROM posted WHERE substr(posted_at,1,10)=? AND kind NOT LIKE '%-extra'", (today,)).fetchone()
     if row and not a.dry_run and not a.extra:
         log.info("[%s] today's post is already up (%s) - nothing to do", a.page, row[0]); return 0
     posted = {r[0] for r in con.execute("SELECT tiktok_id FROM posted")}

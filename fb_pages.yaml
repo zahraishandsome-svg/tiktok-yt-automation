@@ -43,4 +43,13 @@ pages:
     pick: latest                       # owner 2026-12-13: newest clips only, never "popular" days
     min_seconds: 5
     skip_caption_regex: '#airbnbpartner|partner\b|#publi|#ad\b|#pr\b|#sponsored|#gifted|#stitch|#duet|en vivo|grupo de difusi'
-
+  - id: fb_bubba
+    name: "Bubba Moments"
+    page_id: "1255534587647212"
+    tiktok_username: "winsight34"
+    post_times_utc: ["14:00", "14:00"]  # 7 PM PKT, 2 posts (owner 2026-12-13)
+    per_day: 2                         # one newest clip + one most-viewed clip every day (workflow runs both kinds)
+    token_env: FB_BUBBA_PAGE_TOKEN
+    # The page's 9 earlier posts are AI baby clips (not @winsight34), so nothing to avoid.
+    min_seconds: 5
+    skip_caption_regex: '#tiktoklive|#ad\b|#pr\b|#sponsored|#gifted|#stitch|#duet'
