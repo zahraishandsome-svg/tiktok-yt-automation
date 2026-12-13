@@ -12,7 +12,7 @@ ONE video a day from a TikTok account to a Facebook page (owner 2026-12-13), see
 Usage: python fb_post.py --page fb_ella [--dry-run] [--kind latest|popular]
 """
 import argparse, base64, json, logging, os, re, sqlite3, subprocess, sys, tempfile, time
-from datetime import date, datetime
+from datetime import timezone, date, datetime
 from pathlib import Path
 
 import requests
@@ -155,6 +155,12 @@ def main():
             continue
         v["url"] = v.get("url") or f"https://www.tiktok.com/@{cfg['tiktok_username']}/video/{v['id']}"
         pool.append(v)
+    # owner 2026-12-13: newest clips first until we reach the clips from before the workflow
+    # (the page's last earlier post); only then do "popular" days start
+    if cfg.get("latest_until") and not a.kind:
+        cut = datetime.strptime(str(cfg["latest_until"]), "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()
+        if any((v.get("timestamp") or 0) >= cut for v in pool):
+            kind = "latest"
     key = (lambda v: v.get("timestamp") or 0) if kind == "latest" else (lambda v: v.get("view_count") or 0)
     pool.sort(key=key, reverse=True)
     log.info("[%s] post of the day = %s; %d of %d clips eligible", a.page, kind, len(pool), len(vids))

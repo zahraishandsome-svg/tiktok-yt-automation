@@ -8,7 +8,8 @@ pages:
     tiktok_username: "ellaboyett"
     post_times_utc: ["15:00"]          # 8 PM PKT (the workflow cron; shown in the Million Dollars App)
     per_day: 1
-    token_env: FB_ELLA_PAGE_TOKEN        # GitHub secret: page access token (never expires)
+    token_env: FB_ELLA_PAGE_TOKEN
+    latest_until: "2026-05-13"              # newest first until clips older than the page's last pre-workflow post (owner 2026-12-13)        # GitHub secret: page access token (never expires)
     # Only COMEDY SKITS (owner): Claude looks at frames + caption and says yes/no; vlogs,
     # unboxings/gifts, cosplay looks, stitches and plain talking are skipped.
     content_filter: comedy_skit
@@ -21,6 +22,7 @@ pages:
     post_times_utc: ["15:00"]          # 8 PM PKT
     per_day: 1
     token_env: FB_LEELEE_PAGE_TOKEN
+    latest_until: "2026-10-20"              # newest first until clips older than the page's last pre-workflow post (owner 2026-12-13)
     # Source confirmed 2026-12-13: 60 of the page's 65 earlier posts carry @leeleesstorytime captions.
     # Those clips (matched by caption, the rest by length) are in avoid_file and are never reposted.
     avoid_file: data/fb_leelee_avoid.txt
