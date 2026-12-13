@@ -121,3 +121,14 @@ jobs:
             git push -q origin main && break
             echo "push failed, retry $i"; sleep 5
           done
+
+      - name: Refresh the Million Dollars App now (owner 2026-12-13)
+        if: always() && github.event.inputs.dry_run != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.PORTAL_DISPATCH_TOKEN }}
+        run: |
+          curl -s -o /dev/null -w "portal sync %{http_code}\n" -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/zahraishandsome-svg/channel-portal/actions/workflows/sync.yml/dispatches \
+            -d '{"ref":"main"}'
