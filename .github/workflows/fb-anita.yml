@@ -1,0 +1,134 @@
+name: Facebook - Anita Thomas (1 video a day, 3:30 PM PKT)
+
+# Owner 2026-12-13: one TikTok comedy skit from @anitathomasph a day on the Anita Thomas Facebook page,
+# posted as it is (Reel <= 90 s, else normal video). Runs fully in the cloud.
+on:
+  schedule:
+    - cron: "30 10 * * *"    # 3:30 PM PKT
+    - cron: "0 12 * * *"     # 5:00 PM PKT retry (does nothing if today's post is up)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (pick + skit check, no post)"
+        required: false
+        default: "false"
+      extra:
+        description: "Extra post now (does not replace the 8 PM post)"
+        required: false
+        default: "false"
+
+concurrency:
+  group: fb-anita
+  cancel-in-progress: false
+
+env:
+  DB_PAGE_ID: fb_anita
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore cached ffmpeg (downloaded once, reused every run)
+        id: ffcache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ffmpeg-bin
+          key: ffmpeg-static-v1
+
+      - name: Install ffmpeg
+        run: |
+          set +e
+          # Owner 2026-11-19: ffmpeg is downloaded ONCE and kept in the GitHub cache; every later
+          # run copies it in seconds. A slow apt mirror can no longer stall a run.
+          mkdir -p ~/.ffmpeg-bin
+          if [ ! -x ~/.ffmpeg-bin/ffmpeg ] || ! ~/.ffmpeg-bin/ffmpeg -version >/dev/null 2>&1; then
+            echo "ffmpeg not cached yet - downloading the static build once"
+            for url in "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz" \
+                       "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz"; do
+              for attempt in 1 2 3; do
+                if curl -fsSL --connect-timeout 20 --max-time 180 "$url" -o /tmp/ffmpeg.tar.xz; then
+                  rm -rf /tmp/ffmpeg-static && mkdir -p /tmp/ffmpeg-static
+                  if tar -xf /tmp/ffmpeg.tar.xz -C /tmp/ffmpeg-static --strip-components 1 2>/dev/null; then
+                    BIN=$(find /tmp/ffmpeg-static -name ffmpeg -type f | head -1)
+                    PROBE=$(find /tmp/ffmpeg-static -name ffprobe -type f | head -1)
+                    [ -n "$BIN" ] && cp "$BIN" ~/.ffmpeg-bin/ffmpeg && [ -n "$PROBE" ] && cp "$PROBE" ~/.ffmpeg-bin/ffprobe
+                    chmod +x ~/.ffmpeg-bin/* 2>/dev/null
+                    ~/.ffmpeg-bin/ffmpeg -version >/dev/null 2>&1 && break 2
+                  fi
+                fi
+                sleep 5
+              done
+            done
+          else
+            echo "ffmpeg restored from cache"
+          fi
+          if ~/.ffmpeg-bin/ffmpeg -version >/dev/null 2>&1; then
+            sudo cp ~/.ffmpeg-bin/ffmpeg ~/.ffmpeg-bin/ffprobe /usr/local/bin/
+          else
+            echo "static ffmpeg unavailable - last resort apt (capped at 5 min)"
+            timeout 300 sudo apt-get install -y --no-install-recommends --fix-missing ffmpeg 2>/dev/null
+          fi
+          if ffmpeg -version >/dev/null 2>&1; then ffmpeg -version | head -1; ffprobe -version | head -1
+          else echo "::warning::ffmpeg not available -- longform/dual conversion will be skipped this run"; fi
+          exit 0
+
+      - name: Install Claude Code CLI (owner's Claude subscription)
+        run: npm install -g @anthropic-ai/claude-code >/dev/null 2>&1 && claude --version || echo "claude cli not installed"
+
+      - name: Write TikTok cookies
+        run: |
+          if [ -n "${{ secrets.TIKTOK_COOKIES }}" ]; then
+            echo "${{ secrets.TIKTOK_COOKIES }}" | base64 -d > /tmp/tiktok_cookies.txt
+            echo "TIKTOK_COOKIES_FILE=/tmp/tiktok_cookies.txt" >> $GITHUB_ENV
+          fi
+
+      - name: Post today's video
+        env:
+          FB_ANITA_PAGE_TOKEN: ${{ secrets.FB_ANITA_PAGE_TOKEN }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python fb_post.py --page fb_anita ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }} ${{ github.event.inputs.extra == 'true' && '--extra --kind latest' || '' }}
+
+      - name: Commit DB to repo
+        if: always()
+        run: |
+          [ -f data/fb_anita.db ] || { echo "no DB"; exit 0; }
+          cp data/fb_anita.db /tmp/fb_anita_new.db
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4; do
+            git fetch -q origin main
+            git checkout -q -f -B main origin/main
+            cp /tmp/fb_anita_new.db data/fb_anita.db
+            git add -f data/fb_anita.db
+            git diff --staged --quiet && { echo "No DB changes"; break; }
+            git commit -q -m "chore: update fb_anita.db [skip ci]"
+            git push -q origin main && break
+            echo "push failed, retry $i"; sleep 5
+          done
+
+      - name: Refresh the Million Dollars App now (owner 2026-12-13)
+        if: always() && github.event.inputs.dry_run != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.PORTAL_DISPATCH_TOKEN }}
+        run: |
+          curl -s -o /dev/null -w "portal sync %{http_code}\n" -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/zahraishandsome-svg/channel-portal/actions/workflows/sync.yml/dispatches \
+            -d '{"ref":"main"}'

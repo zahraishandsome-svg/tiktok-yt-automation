@@ -26,3 +26,16 @@ pages:
     avoid_file: data/fb_leelee_avoid.txt
     min_seconds: 30
     skip_caption_regex: '#tiktoklive|liveauction|squishy|#stitch|#duet|#ad\b|#pr\b|#sponsored|#gifted'
+  - id: fb_anita
+    name: "Anita Thomas"
+    page_id: "243297128874377"
+    tiktok_username: "anitathomasph"
+    post_times_utc: ["10:30"]          # 3:30 PM PKT (owner 2026-12-13)
+    per_day: 1
+    token_env: FB_ANITA_PAGE_TOKEN
+    # Source confirmed 2026-12-13: the page's 140 earlier posts are @anitathomasph photo tips (Spanish).
+    # Their TikTok clips (matched by caption, else by length) are in avoid_file and never reposted.
+    avoid_file: data/fb_anita_avoid.txt
+    min_seconds: 5
+    skip_caption_regex: '#airbnbpartner|partner\b|#publi|#ad\b|#pr\b|#sponsored|#gifted|#stitch|#duet|en vivo|grupo de difusi'
+
