@@ -123,6 +123,8 @@ def main():
     ap.add_argument("--page", required=True)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--kind", choices=["latest", "popular"])
+    ap.add_argument("--extra", action="store_true",
+                    help="owner-requested extra post now; does not count as the day's scheduled post")
     a = ap.parse_args()
     cfg = next(p for p in yaml.safe_load(open("fb_pages.yaml", encoding="utf-8"))["pages"] if p["id"] == a.page)
     token = os.environ.get(cfg["token_env"], "")
@@ -131,8 +133,8 @@ def main():
     kind = a.kind or ("latest" if date.today().toordinal() % 2 == 0 else "popular")
     con = db(a.page)
     today = datetime.utcnow().date().isoformat()
-    row = con.execute("SELECT fb_video_id FROM posted WHERE substr(posted_at,1,10)=?", (today,)).fetchone()
-    if row and not a.dry_run:
+    row = con.execute("SELECT fb_video_id FROM posted WHERE substr(posted_at,1,10)=? AND kind NOT LIKE '%-extra'", (today,)).fetchone()
+    if row and not a.dry_run and not a.extra:
         log.info("[%s] today's post is already up (%s) - nothing to do", a.page, row[0]); return 0
     posted = {r[0] for r in con.execute("SELECT tiktok_id FROM posted")}
     # clips that were on the page before the workflow started (owner: never repost them)
@@ -190,7 +192,7 @@ def main():
             vid = post_video(cfg["page_id"], token, f, cap)
         cleanup_download(f)
         con.execute("INSERT OR REPLACE INTO posted VALUES (?,?,?,?,?,?,?,?,?,?)",
-                    (v["id"], vid, kind, int(as_reel), secs, v.get("view_count"), cap, "posted", None, datetime.utcnow().isoformat()))
+                    (v["id"], vid, kind + ("-extra" if a.extra else ""), int(as_reel), secs, v.get("view_count"), cap, "posted", None, datetime.utcnow().isoformat()))
         con.commit()
         st = wait_ready(vid, token)
         s = (st.get("status") or {}).get("video_status")

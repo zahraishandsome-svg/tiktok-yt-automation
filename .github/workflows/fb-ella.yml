@@ -12,6 +12,10 @@ on:
         description: "Dry run (pick + skit check, no post)"
         required: false
         default: "false"
+      extra:
+        description: "Extra post now (does not replace the 8 PM post)"
+        required: false
+        default: "false"
 
 concurrency:
   group: fb-ella
@@ -98,7 +102,7 @@ jobs:
           FB_ELLA_PAGE_TOKEN: ${{ secrets.FB_ELLA_PAGE_TOKEN }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python fb_post.py --page fb_ella ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
+        run: python fb_post.py --page fb_ella ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }} ${{ github.event.inputs.extra == 'true' && '--extra --kind latest' || '' }}
 
       - name: Commit DB to repo
         if: always()
