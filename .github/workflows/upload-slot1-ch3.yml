@@ -1,4 +1,4 @@
-name: Upload Slot 1 - Channel 3 (2 PM PKT)
+name: Upload Slot 1 - Channel 3 (2 PM PKT, main)
 
 on:
   # Allow manual trigger from GitHub UI for testing
@@ -84,6 +84,12 @@ jobs:
           else echo "::warning::ffmpeg not available -- longform/dual conversion will be skipped this run"; fi
           exit 0
 
+      - name: Restore cached fonts
+        uses: actions/cache@v4
+        with:
+          path: fonts
+          key: fonts-notosansjp-v1
+
       - name: Restore DB cache
         uses: actions/cache@v4
         with:
@@ -122,18 +128,51 @@ jobs:
             echo "TIKTOK_COOKIES_FILE=/tmp/tiktok_cookies.txt" >> $GITHUB_ENV
           fi
 
-      - name: Run Slot 1
+      - name: Run Slot 1 (merged 3 min+ long video, 2 PM PKT - owner 2026-12-13)
+        # Owner test 2026-11-12: ONE merged 3 min+ video a day (merge_upload.py) - same-topic
+        # clips (new, or used 15+ days ago) joined in original 9:16, AI title/description/
+        # thumbnail. If today's video is already up the run stops by itself.
         env:
-          # Claude title + description if a clip over 3 min goes up (it becomes a long video)
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          VERTEX_API_KEY: ${{ secrets.VERTEX_API_KEY }}
+          VERTEX_PROJECT: ${{ secrets.VERTEX_PROJECT }}
+          DB_PAGE_ID: channel_3
         run: |
-          # Default to channel_3 only; override with manual dispatch input if set
-          CHANNEL_ARG="--channel channel_3"
-          if [ -n "${{ github.event.inputs.channel }}" ]; then
-            CHANNEL_ARG="--channel ${{ github.event.inputs.channel }}"
-          fi
-          python run.py --slot 1 $CHANNEL_ARG
+          mkdir -p fonts
+          [ -s fonts/NotoSansJP.ttf ] || curl -fsSL --retry 3 --max-time 120 -o fonts/NotoSansJP.ttf "https://github.com/google/fonts/raw/main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf" || true
+          python merge_upload.py --channel channel_3 --slot 1 ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
+
+      - name: Daily Short (owner 2026-12-13)
+        # ONE public Short a day, same as ch8: alternates newest / most-viewed TikTok clip,
+        # never a clip that already went up as a Short. Stops by itself if today's Short is up.
+        if: always()
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          VERTEX_API_KEY: ${{ secrets.VERTEX_API_KEY }}
+          VERTEX_PROJECT: ${{ secrets.VERTEX_PROJECT }}
+          DB_PAGE_ID: channel_3
+        run: |
+          python short_upload.py --channel channel_3 ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
+
+      - name: AI thumbnail for today's long video
+        # Claude watches the video, Vertex (Gemini) draws the scene, we add the Japanese
+        # text; then thumbnails.set. Never fails the upload job.
+        if: always()
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          VERTEX_API_KEY: ${{ secrets.VERTEX_API_KEY }}
+          VERTEX_PROJECT: ${{ secrets.VERTEX_PROJECT }}
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          DB_PAGE_ID: channel_3
+        run: |
+          mkdir -p fonts
+          [ -s fonts/NotoSansJP.ttf ] || curl -fsSL --retry 3 --max-time 120 -o fonts/NotoSansJP.ttf "https://github.com/google/fonts/raw/main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf"
+          python thumbnails.py --channel channel_3 --lang Japanese
 
       - name: Save DB cache
         if: always()

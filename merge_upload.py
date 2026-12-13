@@ -41,6 +41,7 @@ from src.tiktok_downloader import download_video, get_profile_videos  # noqa: E4
 
 log = logging.getLogger("merge")
 MIN_TOTAL = 185          # a little over 180 s so YouTube never treats it as a Short
+SHORTS_FREE_FROM = "2026-12-13"   # short_upload.py daily Shorts from here on do not count as a use
 OLD_DAYS = 15            # owner: an already-used clip may be used again only after 15 days
 MIN_CLIP = 15            # ignore tiny clips
 MODEL = "claude-sonnet-5-5"
@@ -105,6 +106,8 @@ def last_use(con, channel_id):
             "WHERE channel_id=? AND status='uploaded'", (channel_id,)):
         if str(tid).startswith("repost:"):
             continue
+        if fmt == "short" and str(when) >= SHORTS_FREE_FROM:
+            continue        # daily Shorts (owner 2026-12-13) never block a clip for long videos
         note(str(tid), when)
         if yt:
             yt_to_tt[yt] = str(tid)
@@ -339,8 +342,11 @@ def main():
             caption = anchor.get("title") or ""
         else:
             caption = (f"This video is a compilation (まとめ) of {len(chosen)} clips about: {topic}. "
-                       "Write a compilation-style title that covers the whole video (for example starting "
-                       "with 【まとめ】 or naming the shared moment), not just the first clip. "
+                       "Write a compilation-style title that covers the whole video, not just the first clip. "
+                       "START the title with the most surprising, funny or emotional concrete moment "
+                       "from these clips (a phone shows only the first ~20 Japanese characters, so the "
+                       "hook must be there). Put 【まとめ】 at the END of the title, never at the start "
+                       "(owner 2026-12-13). "
                        "Captions of the clips in playing order: "
                        + " / ".join(f"{n + 1}) {c.get('title') or ''}" for n, c in enumerate(chosen)))
         from src import ai_metadata

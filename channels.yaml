@@ -77,6 +77,10 @@ channels:
     # same-topic clips (new, or used 15+ days ago) in original 9:16; no 4:3, no repost fallback.
     merge_long:
       max_clips: 4
+    # ONE public Short a day as well (owner 2026-12-13, same as ch8): short_upload.py runs in the
+    # slot 1 workflow (2 PM PKT) after the long video; slot 2 (4 PM PKT) is only a backup run.
+    # Alternates newest / most-viewed clip by day; never the same clip twice as a Short.
+    daily_short: true
     max_retry_days: 7
     shorts_max_seconds: 180
     # Kept as tiered_split so slot 2 keeps its proven Longform picker (>=15d old,
@@ -100,5 +104,5 @@ channels:
     max_download_candidates: 8
     # Upload times (cron-job.org fires the workflows). Unchanged.
     slot_publish_times_utc:
-      1: "09:00"   # disabled (was the Short)
-      2: "11:00"   # 8 PM JST — the one daily Longform, uploaded Private
+      1: "09:00"   # 2 PM PKT - MAIN run: merged long video (Private) + daily Short (owner 2026-12-13)
+      2: "11:00"   # 4 PM PKT - backup run (does nothing if slot 1 already uploaded today)
