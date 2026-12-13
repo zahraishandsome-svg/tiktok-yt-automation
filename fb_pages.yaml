@@ -6,6 +6,8 @@ pages:
     name: "Ella Boyett"
     page_id: "107419715791454"
     tiktok_username: "ellaboyett"
+    post_times_utc: ["15:00"]          # 8 PM PKT (the workflow cron; shown in the Million Dollars App)
+    per_day: 1
     token_env: FB_ELLA_PAGE_TOKEN        # GitHub secret: page access token (never expires)
     # Only COMEDY SKITS (owner): Claude looks at frames + caption and says yes/no; vlogs,
     # unboxings/gifts, cosplay looks, stitches and plain talking are skipped.
