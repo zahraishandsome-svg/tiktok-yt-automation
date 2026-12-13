@@ -14,3 +14,15 @@ pages:
     content_filter: comedy_skit
     min_seconds: 15
     skip_caption_regex: '#stitch|stitch with|#duet|dragoncon|#ad\b|#pr\b|#sponsored|#gifted'
+  - id: fb_leelee
+    name: "Lee Lee Storytime"
+    page_id: "254790141048619"
+    tiktok_username: "leeleesstorytime"
+    post_times_utc: ["15:00"]          # 8 PM PKT
+    per_day: 1
+    token_env: FB_LEELEE_PAGE_TOKEN
+    # Source confirmed 2026-12-13: 60 of the page's 65 earlier posts carry @leeleesstorytime captions.
+    # Those clips (matched by caption, the rest by length) are in avoid_file and are never reposted.
+    avoid_file: data/fb_leelee_avoid.txt
+    min_seconds: 30
+    skip_caption_regex: '#tiktoklive|liveauction|squishy|#stitch|#duet|#ad\b|#pr\b|#sponsored|#gifted'

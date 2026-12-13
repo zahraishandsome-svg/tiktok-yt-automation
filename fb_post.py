@@ -135,6 +135,9 @@ def main():
     if row and not a.dry_run:
         log.info("[%s] today's post is already up (%s) - nothing to do", a.page, row[0]); return 0
     posted = {r[0] for r in con.execute("SELECT tiktok_id FROM posted")}
+    # clips that were on the page before the workflow started (owner: never repost them)
+    if cfg.get("avoid_file") and os.path.exists(cfg["avoid_file"]):
+        posted |= {l.strip() for l in open(cfg["avoid_file"], encoding="utf-8") if l.strip() and not l.startswith("#")}
     judged = {r[0]: (r[1], r[2]) for r in con.execute("SELECT tiktok_id, ok, reason FROM judged")}
     skip_re = re.compile(cfg.get("skip_caption_regex") or r"(?!)", re.I)
 
