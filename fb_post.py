@@ -142,6 +142,7 @@ def main():
         posted |= {l.strip() for l in open(cfg["avoid_file"], encoding="utf-8") if l.strip() and not l.startswith("#")}
     judged = {r[0]: (r[1], r[2]) for r in con.execute("SELECT tiktok_id, ok, reason FROM judged")}
     skip_re = re.compile(cfg.get("skip_caption_regex") or r"(?!)", re.I)
+    need_re = re.compile(cfg["require_caption_regex"], re.I) if cfg.get("require_caption_regex") else None
 
     vids = get_profile_videos(cfg["tiktok_username"], end=None)
     if not vids:
@@ -150,6 +151,8 @@ def main():
     for v in vids:
         cap = v.get("title") or ""
         if not v.get("id") or v["id"] in posted or (v.get("duration") or 0) < cfg.get("min_seconds", 15):
+            continue
+        if need_re and not need_re.search(cap):
             continue
         if skip_re.search(cap) or (v["id"] in judged and not judged[v["id"]][0]):
             continue

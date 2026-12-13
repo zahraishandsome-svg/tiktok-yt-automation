@@ -26,6 +26,8 @@ pages:
     # Source confirmed 2026-12-13: 60 of the page's 65 earlier posts carry @leeleesstorytime captions.
     # Those clips (matched by caption, the rest by length) are in avoid_file and are never reposted.
     avoid_file: data/fb_leelee_avoid.txt
+    # stories only (owner wants no filler): caption must look like a story
+    require_caption_regex: 'stor(y|ies)|scary|haunt|ghost|paranormal|demon|creep|true ?crime|truestory|true story|murder|missing|serial ?killer|from hell|worst .* ever|aita'
     min_seconds: 30
     skip_caption_regex: '#tiktoklive|liveauction|squishy|#stitch|#duet|#ad\b|#pr\b|#sponsored|#gifted'
   - id: fb_anita
