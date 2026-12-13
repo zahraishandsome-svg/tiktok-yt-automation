@@ -1,0 +1,14 @@
+# TikTok -> Facebook pages (owner 2026-12-13). Runs in the cloud (GitHub Actions), never on the laptop.
+# One video a day per page, posted AS IT IS (no editing): <= 90 s goes up as a Reel, longer as a
+# normal page video. Days alternate: even day-number = newest clip, odd = most-viewed clip.
+pages:
+  - id: fb_ella
+    name: "Ella Boyett"
+    page_id: "107419715791454"
+    tiktok_username: "ellaboyett"
+    token_env: FB_ELLA_PAGE_TOKEN        # GitHub secret: page access token (never expires)
+    # Only COMEDY SKITS (owner): Claude looks at frames + caption and says yes/no; vlogs,
+    # unboxings/gifts, cosplay looks, stitches and plain talking are skipped.
+    content_filter: comedy_skit
+    min_seconds: 15
+    skip_caption_regex: '#stitch|stitch with|#duet|dragoncon|#ad\b|#pr\b|#sponsored|#gifted'
