@@ -3,9 +3,8 @@ name: Facebook - Ella Boyett (1 comedy skit a day, 8 PM PKT)
 # Owner 2026-12-13: one TikTok comedy skit from @ellaboyett a day on the Ella Boyett Facebook page,
 # posted as it is (Reel <= 90 s, else normal video). Runs fully in the cloud.
 on:
-  schedule:
-    - cron: "0 15 * * *"     # 8:00 PM PKT
-    - cron: "30 16 * * *"    # 9:30 PM PKT retry (does nothing if today's post is up)
+  # Triggered only by cron-job.org (exact time + RETRY +90 min), like the YouTube uploads.
+  # GitHub's own schedule started runs 10-14 h late (14 Dec), so it is not used.
   workflow_dispatch:
     inputs:
       dry_run:

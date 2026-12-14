@@ -3,9 +3,8 @@ name: Facebook - Bubba Moments (2 videos a day, 7 PM PKT)
 # Owner 2026-12-13: two TikTok clips from @winsight34 a day (1 newest + 1 most-viewed) on Bubba Moments,
 # posted as it is (Reel <= 90 s, else normal video). Runs fully in the cloud.
 on:
-  schedule:
-    - cron: "0 14 * * *"     # 7:00 PM PKT
-    - cron: "30 15 * * *"    # 8:30 PM PKT retry (does nothing if today's posts are up)
+  # Triggered only by cron-job.org (exact time + RETRY +90 min), like the YouTube uploads.
+  # GitHub's own schedule started runs 10-14 h late (14 Dec), so it is not used.
   workflow_dispatch:
     inputs:
       dry_run:
