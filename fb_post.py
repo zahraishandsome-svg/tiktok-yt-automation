@@ -7,12 +7,12 @@ ONE video a day from a TikTok account to a Facebook page (owner 2026-12-13), see
     + the caption and says whether it is a comedy skit; every verdict is saved (never asked twice).
   * Posted as it is: no editing, TikTok caption as the description. <= 90 s -> Reel, longer ->
     normal page video. After posting we poll Facebook until the video is ready (or report it).
-  * At most one post per page per UTC day (the retry run stops if today's post exists).
+  * At most one scheduled post per slot (the retry run stops if a post went up in the last 6 h; late GitHub starts >3 h are skipped).
 
 Usage: python fb_post.py --page fb_ella [--dry-run] [--kind latest|popular]
 """
 import argparse, base64, json, logging, os, re, sqlite3, subprocess, sys, tempfile, time
-from datetime import timezone, date, datetime
+from datetime import timezone, date, datetime, timedelta
 from pathlib import Path
 
 import requests
@@ -131,13 +131,26 @@ def main():
     if not token and not a.dry_run:
         log.error("[%s] secret %s is missing", a.page, cfg["token_env"]); return 1
     kind = a.kind or cfg.get("pick") or ("latest" if date.today().toordinal() % 2 == 0 else "popular")
+    # GitHub sometimes starts a scheduled run many hours late (13 Dec 8 PM runs started 14 Dec ~11:40 AM PKT).
+    # Owner: post only at the page's own time. A scheduled run more than 3 h after every slot does nothing.
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and not a.dry_run:
+        now = datetime.utcnow()
+        def _late(slot):
+            h, m = map(int, slot.split(":"))
+            d = (now.hour * 60 + now.minute - (h * 60 + m)) % 1440
+            return d
+        lates = [_late(s) for s in cfg.get("post_times_utc", [])]
+        if lates and min(lates) > 180:
+            log.info("[%s] scheduled run started %d min after the post time - too late, skipping (next slot posts)", a.page, min(lates)); return 0
     con = db(a.page)
-    today = datetime.utcnow().date().isoformat()
+    # "already posted" = a scheduled post in the last 6 hours (not the UTC calendar day), so an off-time post
+    # never blocks the evening slot
+    since = (datetime.utcnow() - timedelta(hours=6)).isoformat()
     if int(cfg.get("per_day", 1)) > 1 and a.kind:
         # several posts a day (one per kind, e.g. Bubba Moments: 1 latest + 1 popular): check this kind only
-        row = con.execute("SELECT fb_video_id FROM posted WHERE substr(posted_at,1,10)=? AND kind=?", (today, kind)).fetchone()
+        row = con.execute("SELECT fb_video_id FROM posted WHERE posted_at>=? AND kind=?", (since, kind)).fetchone()
     else:
-        row = con.execute("SELECT fb_video_id FROM posted WHERE substr(posted_at,1,10)=? AND kind NOT LIKE '%-extra'", (today,)).fetchone()
+        row = con.execute("SELECT fb_video_id FROM posted WHERE posted_at>=? AND kind NOT LIKE '%-extra'", (since,)).fetchone()
     if row and not a.dry_run and not a.extra:
         log.info("[%s] today's post is already up (%s) - nothing to do", a.page, row[0]); return 0
     posted = {r[0] for r in con.execute("SELECT tiktok_id FROM posted")}
