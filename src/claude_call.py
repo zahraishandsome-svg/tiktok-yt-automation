@@ -85,7 +85,7 @@ def structured(system, content, schema, model="claude-opus-5-5", max_tokens=8000
     if isinstance(content, str):
         content = [{"type": "text", "text": content}]
     errors = []
-    if os.environ.get("ANTHROPIC_API_KEY"):
+    if os.environ.get("ANTHROPIC_API_KEY") and os.environ.get("CLAUDE_VIA") != "subscription":
         try:
             return _via_api(system, content, schema, model, max_tokens, effort)
         except Exception as exc:  # noqa: BLE001

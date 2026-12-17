@@ -12,6 +12,10 @@ on:
         description: "Dry run (no actual upload)"
         required: false
         default: "false"
+      claude_via:
+        description: "Test only: 'subscription' skips the API key (owner 18 Dec fallback test)"
+        required: false
+        default: "api"
 
 concurrency:
   group: upload-channel_3
@@ -138,6 +142,7 @@ jobs:
           VERTEX_API_KEY: ${{ secrets.VERTEX_API_KEY }}
           VERTEX_PROJECT: ${{ secrets.VERTEX_PROJECT }}
           DB_PAGE_ID: channel_3
+          CLAUDE_VIA: ${{ github.event.inputs.claude_via || 'api' }}
         run: |
           mkdir -p fonts
           [ -s fonts/NotoSansJP.ttf ] || curl -fsSL --retry 3 --max-time 120 -o fonts/NotoSansJP.ttf "https://github.com/google/fonts/raw/main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf" || true
