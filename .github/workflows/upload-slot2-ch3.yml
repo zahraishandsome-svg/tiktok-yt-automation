@@ -159,6 +159,7 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           VERTEX_API_KEY: ${{ secrets.VERTEX_API_KEY }}
           VERTEX_PROJECT: ${{ secrets.VERTEX_PROJECT }}
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}      # what was on the channel already (smart_short.py)
           DB_PAGE_ID: channel_3
         run: |
           python short_upload.py --channel channel_3 ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}

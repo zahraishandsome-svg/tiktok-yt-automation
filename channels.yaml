@@ -81,6 +81,33 @@ channels:
     # slot 1 workflow (2 PM PKT) after the long video; slot 2 (4 PM PKT) is only a backup run.
     # Alternates newest / most-viewed clip by day; never the same clip twice as a Short.
     daily_short: true
+    # ---- Claude chooses the daily Short (owner 2026-12-24). Rhythm unchanged: a NEW clip one day, a POPULAR one the next.
+    # Reasons and numbers: src/smart_short.py
+    smart_short: true
+    youtube_channel_id: "UC5ZbpvXYfJY3zgEyQCtlfeg"
+    smart_candidates: 8
+    short_min_seconds: 45        # under 40 s: 6-8K views since 13 Dec, 67-144 s: 36K-193K
+    short_max_seconds: 175
+    season:                      # popular days: up to 3 of the 8 places go to clips that fit the date
+      - {from: "12-23", to: "12-25", words: ["クリスマス", "サンタ", "イブ"]}
+      - {from: "12-30", to: "12-31", words: ["大晦日", "年越し", "お正月"]}
+      - {from: "01-01", to: "01-04", words: ["お正月", "初詣", "お年玉", "新年", "あけまして", "おせち"]}
+      - {from: "02-01", to: "02-03", words: ["節分", "豆まき", "鬼"]}
+      - {from: "02-12", to: "02-14", words: ["バレンタイン", "チョコ"]}
+      - {from: "05-03", to: "05-05", words: ["こどもの日", "鯉のぼり"]}
+      - {from: "10-29", to: "10-31", words: ["ハロウィン"]}
+    # measured on 24 Dec 2026 (865 uploads); update when new results are clear
+    ai_lessons: |
+      - STRONG: clips of 67-144 seconds with a small story: むく and his father, the mother's scolding, the new baby. Since 13 December
+        seven of them had 36K-193K views. Best: "小言の多い母。これがリアル。" (144 s, a scolding morning, 193K in 3 days),
+        "ダッドの育休最終日は、むくがめいっぱい楽しめる一日にしてくれました" (father and son, 75 s, 141K), "パワフル〜" (77 s, waking up, 68K in a day).
+      - WEAK: clips under 40 seconds, 6-8K each, even with 15-80 million views on TikTok.
+      - THEMES since April (median of all Shorts 19K): the new baby (赤ちゃん, ようちゃん) 32K, mother 21K, father and son 20K, waking up 18K,
+        travel and 沖縄 12K, going to sleep (おやすみ) 4K.
+      - Older clips that were never here can explode: "スリーパー脱ぐとき 肩 スン。" 889K, "今日のむくぞ〜" 460K.
+    merge_lessons: |
+      Views of our joined long videos by topic (median): the new baby and big brother むく 8K; father and son 4.6K; Pokémon 3K; outings and
+      hobbies 3-4K. Single good ones: the school recital with tears 13K, the family's bedtime 12.5K.
     max_retry_days: 7
     shorts_max_seconds: 180
     # Kept as tiered_split so slot 2 keeps its proven Longform picker (>=15d old,

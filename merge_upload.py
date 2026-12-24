@@ -76,6 +76,25 @@ Rules:
 - topic: a few words describing the shared topic, in English."""
 
 
+PLAN_SCHEMA = {**PICK_SCHEMA, "required": PICK_SCHEMA["required"] + ["anchor"],
+               "properties": {**PICK_SCHEMA["properties"], "anchor": {"type": "string"}}}
+
+
+def plan(anchors, cands, max_clips, lessons, note=""):
+    """Owner 2026-12-24 (better supervision): Claude also chooses WHICH of the newest clips the video is built around, knowing which
+    topics worked on this channel. Before, the newest one was always taken."""
+    line = lambda c: (f"{c['id']} | {int(c['duration'])}s | {c.get('view_count') or 0} views | "  # noqa: E731
+                      f"{datetime.utcfromtimestamp(c.get('timestamp') or 0).date()} | {(c.get('title') or '').replace(chr(10), ' ')[:90]}")
+    text = (f"Minimum total length: {MIN_TOTAL} s. Maximum number of clips: {max_clips}.\nTODAY: {datetime.utcnow().date()}\n\n"
+            f"WHAT WORKED ON THIS CHANNEL:\n{lessons}\n\n"
+            "Instead of one ANCHOR you get the newest unused clips. Choose the anchor yourself: the one that gives the strongest video together "
+            "with its partners (topic that works, a real moment, right season). Report it in `anchor`; it must be in clip_ids.\n"
+            "ANCHORS (newest first):\n" + "\n".join(map(line, anchors)) + "\n\nCANDIDATES for the partners (id | length | views | date | caption):\n"
+            + "\n".join(map(line, cands)) + (f"\n\n{note}" if note else ""))
+    from src.claude_call import structured
+    return structured(PICK_SYSTEM, text, PLAN_SCHEMA, model=MODEL, max_tokens=4000)
+
+
 def is_ad(caption):
     """Sponsored posts (#PR, タイアップ ...) are adverts, not channel content - never merged."""
     c = (caption or "").upper()
@@ -290,7 +309,29 @@ def main():
         work = Path(tempfile.mkdtemp(prefix="merge_"))
         chosen, topic = None, ""
         old_pool = sorted(old, key=lambda c: c.get("view_count") or 0, reverse=True)[:200]
-        for anchor in new[:5]:          # newest first; an anchor with no match simply waits
+        anchor = None
+        if channel.get("merge_lessons"):
+            strong_new = sorted(new[81:], key=lambda c: c.get("view_count") or 0, reverse=True)[:100]     # never used here, popular on TikTok
+            pool = new[:81] + strong_new + old_pool
+            note = ""
+            for attempt in range(2):
+                res = plan(new[:6], pool, max_clips, channel["merge_lessons"], note)
+                ids = [i for i in res.get("clip_ids") or [] if i in clips]
+                total = sum(clips[i]["duration"] for i in ids)
+                log.info("[%s] plan: possible=%s anchor=%s topic=%s ids=%s total=%ss (%s)", a.channel, res.get("possible"), res.get("anchor"),
+                         res.get("topic"), ids, int(total), (res.get("reason") or "")[:300])
+                if not res.get("possible"):
+                    break
+                if res["anchor"] not in ids or res["anchor"] not in {c["id"] for c in new[:6]} or total < MIN_TOTAL or len(ids) > max_clips \
+                        or len(set(ids)) != len(ids):
+                    note = (f"Your last choice {ids} (anchor {res['anchor']}) was invalid: total {int(total)} s, {len(ids)} clips. It must reach "
+                            f"{MIN_TOTAL} s with at most {max_clips} clips, no repeats, the anchor from the ANCHORS list and inside clip_ids.")
+                    continue
+                anchor, chosen, topic = clips[res["anchor"]], [clips[i] for i in ids], res.get("topic") or ""
+                break
+        for anchor in new[:5] if not chosen else [anchor]:          # newest first; an anchor with no match simply waits
+            if chosen:
+                break
             log.info("[%s] anchor %s %ss '%s'", a.channel, anchor["id"], anchor["duration"],
                      (anchor.get("title") or "")[:80])
             if anchor["duration"] >= MIN_TOTAL:

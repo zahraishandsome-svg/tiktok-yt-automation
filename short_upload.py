@@ -2,6 +2,8 @@
 """
 ONE YouTube Short a day (owner: ch8 2026-12-10, ch3 2026-12-13), next to the one merged long video.
 
+  * smart_short: true (ch3, owner 2026-12-24): Claude compares the best candidates of the day and chooses, see src/smart_short.py.
+    Without it, as before:
   * Days alternate: even day-number = the NEWEST clip, odd = the most-VIEWED clip
     (both TikTok accounts pooled: tiktok_username + tiktok_username_slot2).
   * A clip is skipped only if it already went up as a SHORT. Clips used in long /
@@ -91,6 +93,12 @@ def main():
             continue
         for v in vids:
             d = v.get("duration") or 0
+            if channel.get("smart_short"):                       # smart_short.py has its own, wider rules
+                if v.get("id"):
+                    v["url"] = v.get("url") or f"https://www.tiktok.com/@{u}/video/{v['id']}"
+                    v["source"] = u
+                    clips[v["id"]] = v
+                continue
             if v.get("id") and v["id"] not in shorted and MIN_S <= d <= MAX_S and not is_ad(v.get("title")):
                 v["url"] = v.get("url") or f"https://www.tiktok.com/@{u}/video/{v['id']}"
                 v["source"] = u
@@ -98,8 +106,21 @@ def main():
     if not clips:
         log.info("[%s] no clip left for a Short", cid)
         return 0
-    key = (lambda v: v.get("timestamp") or 0) if kind == "latest" else (lambda v: v.get("view_count") or 0)
-    cands = sorted(clips.values(), key=key, reverse=True)[:MAX_CANDIDATES]
+    if channel.get("smart_short"):
+        from src import smart_short
+        try:
+            cands = smart_short.choose(channel, kind, list(clips.values()), is_ad, cr.DOWNLOADS_DIR / cid, a.dry_run)[:MAX_CANDIDATES]
+        except Exception as exc:  # noqa: BLE001 - no Claude / no TikTok = no Short in this run; the backup run tries again
+            log.error("[%s] no Short in this run: %s", cid, str(exc)[:300])
+            if not a.dry_run:
+                db.finish_run(db.start_run(cid, 3), "failed", error_message=str(exc)[:300])
+            return 1
+        if not cands:
+            log.info("[%s] Claude found no suitable clip today", cid)
+            return 0
+    else:
+        key = (lambda v: v.get("timestamp") or 0) if kind == "latest" else (lambda v: v.get("view_count") or 0)
+        cands = sorted(clips.values(), key=key, reverse=True)[:MAX_CANDIDATES]
     log.info("[%s] Short of the day = %s; %d eligible clips", cid, kind, len(clips))
 
     run_id = db.start_run(cid, 3)
@@ -110,7 +131,7 @@ def main():
             log.info("[DRY RUN] would upload this as today's Short (public)")
             db.finish_run(run_id, "dry_run")
             return 0
-        f = cr._download_with_retry(channel, v, False)
+        f = Path(v["file"]) if v.get("file") and Path(v["file"]).exists() else cr._download_with_retry(channel, v, False)
         if not f:
             log.warning("[%s] download failed for %s - next clip", cid, v["id"])
             continue
