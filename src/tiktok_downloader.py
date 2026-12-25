@@ -71,6 +71,7 @@ _FETCH_RETRIES = 3
 _DOWNLOAD_ATTEMPTS = 3       # per video — TikTok rejects requests at random
 _DOWNLOAD_RETRY_WAIT = 4     # seconds, grows with each attempt
 _FETCH_RETRY_BASE_WAIT = 2   # seconds, doubles each attempt
+_EMPTY_LIST_WAIT = (45, 120)   # seconds after a refused (empty) list: a 429 needs a real pause
 _PROFILE_BATCH = 150         # default fetch limit — covers a whole profile, so the
                              # unbounded fallback (which TikTok blocks on CI runners)
                              # is rarely needed
@@ -109,12 +110,16 @@ def get_profile_videos(tiktok_username: str,
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(url, download=False)
+            if info and info.get("entries") is not None:
+                # 25 Dec 2026: TikTok answered "429 Too Many Requests" right after the long video's list; yt-dlp then gives a list that LOOKS
+                # full but holds nothing, so the daily Short was skipped as "no clip left". Count real entries, and wait longer for a 429.
+                info["entries"] = [e for e in info["entries"] if e]
             if info and info.get("entries"):
                 break   # success — exit retry loop
             # ignoreerrors=True turns TikTok's random rejections into an empty result
             # rather than an exception; treat it as a failed attempt, not an empty profile
             if attempt < _FETCH_RETRIES:
-                wait = _FETCH_RETRY_BASE_WAIT ** attempt
+                wait = _EMPTY_LIST_WAIT[min(attempt, len(_EMPTY_LIST_WAIT)) - 1]
                 logger.warning("TikTok returned no entries for @%s (attempt %d/%d) — "
                                "retrying in %ds", tiktok_username, attempt, _FETCH_RETRIES, wait)
                 time.sleep(wait)

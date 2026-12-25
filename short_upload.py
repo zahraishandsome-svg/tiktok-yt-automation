@@ -85,12 +85,13 @@ def main():
         return 0
 
     sources = [s for s in (channel["tiktok_username"], channel.get("tiktok_username_slot2")) if s]
-    clips = {}
+    clips, listed = {}, 0
     for u in sources:
         vids = get_profile_videos(u, end=None)
-        if vids is None:
-            log.warning("[%s] @%s unreachable", cid, u)
+        if not vids:
+            log.warning("[%s] @%s unreachable or refused", cid, u)
             continue
+        listed += len(vids)
         for v in vids:
             d = v.get("duration") or 0
             if channel.get("smart_short"):                       # smart_short.py has its own, wider rules
@@ -103,6 +104,11 @@ def main():
                 v["url"] = v.get("url") or f"https://www.tiktok.com/@{u}/video/{v['id']}"
                 v["source"] = u
                 clips[v["id"]] = v
+    if not clips and not listed:      # 25 Dec 2026: a refused TikTok list is a fault, not an empty profile; the backup run tries again
+        log.error("[%s] TikTok gave no list of clips - no Short in this run, the backup run tries again", cid)
+        if not a.dry_run:
+            db.finish_run(db.start_run(cid, 3), "failed", error_message="TikTok gave no list of clips")
+        return 1
     if not clips:
         log.info("[%s] no clip left for a Short", cid)
         return 0
